@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Traefik routes: / to the web frontend, /api to the API, each with its
+# own IP allowlist; a disabled one is deleted
+
+import checkdmarc_ns8 as cd
+
+cd.apply_routes(cd.load_settings())

@@ -1,0 +1,73 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Domain result",
+    "$id": "http://nethserver.org/json-schema/task/output/checkdmarc/get-domain-result",
+    "type": "object",
+    "required": [
+        "domain"
+    ],
+    "properties": {
+        "domain": {
+            "type": "string"
+        },
+        "checked_at": {
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "score": {
+            "type": [
+                "integer",
+                "null"
+            ]
+        },
+        "summary": {
+            "type": "object"
+        },
+        "result": {
+            "type": "object"
+        },
+        "history": {
+            "type": "array"
+        },
+        "dns_host": {
+            "type": "object",
+            "description": "ns8-dnshelper: whether it manages the zone of the domain, and which modules wrote its records (only those an access rule lets this module read)",
+            "properties": {
+                "dnshelper": {
+                    "type": "string"
+                },
+                "managed": {
+                    "type": "boolean"
+                },
+                "zone": {
+                    "type": "string"
+                },
+                "allowed": {
+                    "type": "boolean"
+                },
+                "owners": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            },
+                            "callers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

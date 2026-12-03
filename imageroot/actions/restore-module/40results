@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The backup holds data/results-backup.db: make it the live database
+exec 1>&2
+if [[ -f data/results-backup.db ]]; then
+    mv -f data/results-backup.db data/results.db
+fi

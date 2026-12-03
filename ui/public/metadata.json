@@ -1,19 +1,23 @@
 {
-  "name": "kickstart",
+  "name": "checkdmarc",
   "description": {
-    "en": "My kickstart module"
+    "en": "checkdmarc: SPF, DMARC, BIMI, MTA-STS, TLS-RPT, DNSSEC and MX checks of email domains, with a web frontend, an HTTP API, scheduled monitoring and cluster metrics"
   },
-  "categories": [],
+  "categories": [
+    "communication",
+    "monitoring",
+    "security"
+  ],
   "authors": [
     {
-      "name": "Name Surname",
-      "email": "author@yourmail.org"
+      "name": "Genius Dynamics",
+      "email": "support@genius.ke"
     }
   ],
   "docs": {
-    "documentation_url": "https://docs.kickstart.com/",
-    "bug_url": "https://github.com/NethServer/dev",
-    "code_url": "https://github.com/author/ns8-kickstart"
+    "documentation_url": "https://domainaware.github.io/checkdmarc/",
+    "bug_url": "https://github.com/geniusdynamics/ns8-checkdmarc/issues",
+    "code_url": "https://github.com/geniusdynamics/ns8-checkdmarc"
   },
-  "source": "ghcr.io/nethserver/kickstart"
+  "source": "ghcr.io/geniusdynamics/checkdmarc"
 }

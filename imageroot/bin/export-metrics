@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Prometheus text of the latest results, for the cluster metrics module:
+# the node runs it every 5 minutes (core 3.24.0 or later) and serves it
+# through node_exporter with the module label. Nothing without settings or
+# with metrics_enabled off.
+
+import os
+import sys
+import time
+import checkdmarc_ns8 as cd
+from checkdmarc_app import store
+
+settings = cd.load_settings()
+if not os.path.exists(cd.SETTINGS_FILE) or not (settings["metrics_enabled"] or "--force" in sys.argv[1:]):
+    sys.exit(0)
+try:
+    latest = store.latest(cd.DATA_DIR)
+except Exception as ex:
+    print(f"results not readable: {ex}", file=sys.stderr)
+    sys.stdout.write("# TYPE checkdmarc_up gauge\ncheckdmarc_up 0\n")
+    sys.exit(0)
+sys.stdout.write(cd.export_metrics(settings, latest, time.time()))

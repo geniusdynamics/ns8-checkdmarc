@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
 
 #
-# Copyright (C) 2022 Nethesis S.r.l.
+# Copyright (C) 2026 Genius Dynamics
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-#
-# Read configuration
-#
+# Settings without secrets, monitored domains with their source, endpoints
 
+import json
 import os
 import sys
-import json
 import agent
+import checkdmarc_ns8 as cd
 
-# Prepare return variable
-config = {}
-
-# Read current configuration from the environment file
-config["host"] = os.getenv("TRAEFIK_HOST","")
-config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
-config["lets_encrypt"] = agent.get_route(os.environ['MODULE_ID']).get('lets_encrypt', False)
-
-# Dump the configuration to stdout
+settings = cd.load_settings()
+config = cd.configure_payload(settings)
+config["api_key_set"] = bool(cd.read_api_key())
+sources = cd.domain_sources(settings)
+config["monitored_domains"] = [{"domain": d, "sources": s} for d, s in sorted(sources.items())]
+config["endpoints"] = {}
+if settings["host"]:
+    if settings["web_enabled"]:
+        config["endpoints"]["web"] = f"https://{settings['host']}/"
+    if settings["api_enabled"]:
+        config["endpoints"]["api"] = f"https://{settings['host']}/api/v1"
+try:
+    config["cluster_metrics"] = cd.cluster_metrics(agent.redis_connect())
+except Exception:
+    config["cluster_metrics"] = {"installed": False, "module_id": "", "grafana_path": ""}
+config["checkdmarc_version"] = os.environ.get("CHECKDMARC_VERSION", "")
 json.dump(config, fp=sys.stdout)

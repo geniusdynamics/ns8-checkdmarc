@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The API key (administrators only: not a list-/get- action)
+
+import json
+import sys
+import checkdmarc_ns8 as cd
+
+json.dump({"api_key": cd.ensure_api_key()}, fp=sys.stdout)

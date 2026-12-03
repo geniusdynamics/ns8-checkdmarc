@@ -1,36 +1,107 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
-    "title": "Get kickstart settings",
-    "$id": "http://nethserver.org/json-schema/task/input/kickstart/get-configuration",
-    "description": "Get kickstart settings",
-    "examples": [
-        {
-            "host": "kickstart.domain.org",
-            "http2https": true,
-            "lets_encrypt": true
-        }
-    ],
+    "title": "checkdmarc configuration",
+    "$id": "http://nethserver.org/json-schema/task/output/checkdmarc/get-configuration",
     "type": "object",
-    "required": [
-        "host",
-        "http2https",
-        "lets_encrypt"
-    ],
     "properties": {
         "host": {
-            "type": "string",
-            "description": "Host name for the application, like 'kickstart.domain.org'",
-            "format": "idn-hostname"
+            "type": "string"
         },
         "lets_encrypt": {
-            "type": "boolean",
-            "title": "Let's Encrypt certificate",
-            "description": "Request a valid Let's Encrypt certificate."
+            "type": "boolean"
         },
         "http2https": {
-            "type": "boolean",
-            "title": "HTTP to HTTPS redirection",
-            "description": "Redirect all the HTTP requests to HTTPS"
+            "type": "boolean"
+        },
+        "web_enabled": {
+            "type": "boolean"
+        },
+        "web_allowlist": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "site_name": {
+            "type": "string"
+        },
+        "site_owner": {
+            "type": "string"
+        },
+        "site_owner_url": {
+            "type": "string"
+        },
+        "api_enabled": {
+            "type": "boolean"
+        },
+        "api_allowlist": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "public_checks": {
+            "type": "boolean"
+        },
+        "public_rate": {
+            "type": "integer"
+        },
+        "smtp_tls_checks": {
+            "type": "boolean"
+        },
+        "nameservers": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "dns_timeout": {
+            "type": "number"
+        },
+        "bimi_selector": {
+            "type": "string"
+        },
+        "cache_max_age": {
+            "type": "integer"
+        },
+        "domains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "sync_sources": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "check_interval_hours": {
+            "type": "integer"
+        },
+        "retention_days": {
+            "type": "integer"
+        },
+        "metrics_enabled": {
+            "type": "boolean"
+        },
+        "api_key_set": {
+            "type": "boolean"
+        },
+        "monitored_domains": {
+            "type": "array",
+            "items": {
+                "type": "object"
+            }
+        },
+        "endpoints": {
+            "type": "object"
+        },
+        "cluster_metrics": {
+            "type": "object"
+        },
+        "checkdmarc_version": {
+            "type": "string"
         }
     }
 }

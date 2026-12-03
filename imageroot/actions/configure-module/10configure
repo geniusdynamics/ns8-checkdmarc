@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Store the settings, the API key and the files of the containers
+
+import json
+import os
+import sys
+import agent
+import checkdmarc_ns8 as cd
+
+data = json.load(sys.stdin)
+settings = cd.load_settings()
+settings.update({k: v for k, v in data.items() if k in cd.DEFAULTS})
+settings["host"] = (settings["host"] or "").lower().rstrip(".")
+settings["domains"] = sorted({cd.normalize_domain(d) for d in settings["domains"]} - {None})
+settings["sync_sources"] = sorted(set(settings["sync_sources"]))
+cd.save_settings(settings)
+cd.ensure_api_key(regenerate=bool(data.get("regenerate_api_key")))
+changed = cd.render(settings)
+if settings["web_enabled"]:
+    open("web.enabled", "w").close()
+elif os.path.exists("web.enabled"):
+    os.unlink("web.enabled")
+agent.set_env("TRAEFIK_HOST", settings["host"])
+agent.set_env("TRAEFIK_HTTP2HTTPS", settings["http2https"])
+agent.set_env("TRAEFIK_LETS_ENCRYPT", settings["lets_encrypt"])
+agent.dump_env()

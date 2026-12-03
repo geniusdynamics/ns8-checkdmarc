@@ -22,6 +22,20 @@
         <span>{{ $t("status.title") }}</span>
       </cv-side-nav-link>
       <cv-side-nav-link
+        @click="goToAppPage(instanceName, 'domains')"
+        :class="{ 'current-page': isLinkActive('domains') }"
+      >
+        <template v-slot:nav-icon><Security20 /></template>
+        <span>{{ $t("domains.title") }}</span>
+      </cv-side-nav-link>
+      <cv-side-nav-link
+        @click="goToAppPage(instanceName, 'check')"
+        :class="{ 'current-page': isLinkActive('check') }"
+      >
+        <template v-slot:nav-icon><Search20 /></template>
+        <span>{{ $t("check.title") }}</span>
+      </cv-side-nav-link>
+      <cv-side-nav-link
         @click="goToAppPage(instanceName, 'settings')"
         :class="{ 'current-page': isLinkActive('settings') }"
       >
@@ -43,6 +57,8 @@
 import Settings20 from "@carbon/icons-vue/es/settings/20";
 import Information20 from "@carbon/icons-vue/es/information/20";
 import Activity20 from "@carbon/icons-vue/es/activity/20";
+import Security20 from "@carbon/icons-vue/es/security/20";
+import Search20 from "@carbon/icons-vue/es/search/20";
 import { mapState } from "vuex";
 import { QueryParamService, UtilService } from "@nethserver/ns8-ui-lib";
 
@@ -52,6 +68,8 @@ export default {
     Settings20,
     Information20,
     Activity20,
+    Security20,
+    Search20,
   },
   mixins: [QueryParamService, UtilService],
   data() {

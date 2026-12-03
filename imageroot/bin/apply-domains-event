@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# kumomta-domains-changed (ns8-kumomta) or dmarc-domains-changed (any
+# module): store the domains of the source module. They are monitored only
+# when the source is in sync_sources.
+
+import json
+import os
+import sys
+import checkdmarc_ns8 as cd
+
+event = json.load(sys.stdin)
+source = str(event.get("module_id") or os.environ.get("AGENT_EVENT_SOURCE", "").split("/")[-1])
+if cd.apply_event(event, source) and source in cd.load_settings()["sync_sources"]:
+    cd.render(cd.load_settings())
+    print(f"domains of {source} updated", file=sys.stderr)
