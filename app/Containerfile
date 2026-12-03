@@ -25,11 +25,20 @@ RUN pip install "checkdmarc==${CHECKDMARC_VERSION}" "flask==3.1.*" "waitress==3.
 
 # Upstream frontend, unchanged: it reads SITE_NAME, SITE_OWNER,
 # SITE_OWNER_URL, BACKEND_URL, BACKEND_API_KEY and CHECK_SMTP_TLS
-ADD https://github.com/domainaware/checkdmarc-web-frontend/archive/refs/tags/${FRONTEND_VERSION}.tar.gz /tmp/frontend.tar.gz
-RUN mkdir -p /opt/frontend \
-    && tar -xzf /tmp/frontend.tar.gz -C /opt/frontend --strip-components=1 \
-    && rm /tmp/frontend.tar.gz \
-    && test -f /opt/frontend/main.py
+RUN python - <<PY
+import io, tarfile, urllib.request
+url = "https://github.com/domainaware/checkdmarc-web-frontend/archive/refs/tags/${FRONTEND_VERSION}.tar.gz"
+data = urllib.request.urlopen(url, timeout=120).read()
+with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+    root = tar.getnames()[0].split("/")[0]
+    for member in tar.getmembers():
+        if not member.name.startswith(root + "/"):
+            continue
+        member.name = member.name[len(root) + 1:]
+        if member.name:
+            tar.extract(member, "/opt/frontend", filter="data")
+PY
+RUN test -f /opt/frontend/main.py
 
 COPY checkdmarc_app /opt/checkdmarc_app
 WORKDIR /opt

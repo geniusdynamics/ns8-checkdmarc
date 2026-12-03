@@ -1,172 +1,168 @@
-# ns8-kickstart
+# ns8-checkdmarc
 
-This is a template module for [NethServer 8](https://github.com/NethServer/ns8-core).
-To start a new module from it:
+[checkdmarc](https://domainaware.github.io/checkdmarc/) for NethServer 8: it
+checks the email security records of domains (SPF, DMARC, DNSSEC, MX and
+STARTTLS, MTA-STS, SMTP TLS reporting, BIMI, NS, SOA), and offers:
 
-1. Click on [Use this template](https://github.com/NethServer/ns8-kickstart/generate).
-   Name your repo with `ns8-` prefix (e.g. `ns8-mymodule`). 
-   Do not end your module name with a number, like ~~`ns8-baaad2`~~!
-
-1. Clone the repository, enter the cloned directory and
-   [configure your GIT identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity)
-
-1. Rename some references inside the repo:
-   ```
-   modulename=$(basename $(pwd) | sed 's/^ns8-//') &&
-   git mv imageroot/systemd/user/kickstart.service imageroot/systemd/user/${modulename}.service &&
-   git mv imageroot/systemd/user/kickstart-app.service imageroot/systemd/user/${modulename}-app.service && 
-   git mv tests/kickstart.robot tests/${modulename}.robot &&
-   sed -i "s/kickstart/${modulename}/g" $(find .github/ * -type f) &&
-   git commit -a -m "Repository initialization"
-   ```
-
-1. Edit this `README.md` file, by replacing this section with your module
-   description
-
-1. Adjust `.github/workflows` to your needs. `clean-registry.yml` might
-   need the proper list of image names to work correctly. Unused workflows
-   can be disabled from the GitHub Actions interface.
-
-1. Commit and push your local changes
+- the [checkdmarc web frontend](https://github.com/domainaware/checkdmarc-web-frontend)
+  at `https://<host>/`, unchanged, can be turned off;
+- an HTTP API at `https://<host>/api/v1`, with an API key
+  ([docs/api.md](docs/api.md));
+- monitoring: a list of domains checked every few hours, with a score,
+  the problems found and a history;
+- domains taken from other modules: ns8-kumomta (sending and alias
+  domains), ns8-parsedmarc (tenant domains), ns8-mail (mail domains), and the
+  `kumomta-domains-changed` / `dmarc-domains-changed` events
+  ([docs/integrations.md](docs/integrations.md));
+- metrics, alert rules and a dashboard for the cluster metrics module
+  (ns8-metrics);
+- an IP allowlist each for the web frontend and the API.
 
 ## Install
 
-Instantiate the module with:
+    add-module ghcr.io/geniusdynamics/checkdmarc:latest 1
 
-    add-module ghcr.io/nethserver/kickstart:latest 1
+Then open the module Settings page, or:
 
-The output of the command will return the instance name.
-Output example:
+    api-cli run module/checkdmarc1/configure-module --data '{
+      "host": "dmarc-check.example.org", "lets_encrypt": true,
+      "web_enabled": true, "api_enabled": true,
+      "api_allowlist": ["192.168.1.0/24"],
+      "domains": ["example.org"], "sync_sources": ["kumomta1", "parsedmarc1"]
+    }'
 
-    {"module_id": "kickstart1", "image_name": "kickstart", "image_url": "ghcr.io/nethserver/kickstart:latest"}
+`get-configuration` returns every setting without secrets;
+`reveal-api-key` returns the API key (administrators only).
 
-## Configure
+## Settings
 
-Let's assume that the mattermost instance is named `kickstart1`.
+| Setting | Default | Meaning |
+|---|---|---|
+| `host` | | host name of the frontend (`/`) and the API (`/api`); required when either is enabled |
+| `lets_encrypt`, `http2https` | false, true | Traefik certificate and redirection |
+| `web_enabled` | true | serve the web frontend |
+| `web_allowlist` | `[]` | IP addresses or networks allowed to open the frontend; empty: everyone |
+| `site_name`, `site_owner`, `site_owner_url` | `Domain checkup` | shown by the frontend |
+| `api_enabled` | true | publish the API |
+| `api_allowlist` | `[]` | IP addresses or networks allowed to use the API |
+| `public_checks` | true | on-demand checks without the key (web frontend and `GET /api/v1/check`), limited to `public_rate` per minute and client |
+| `public_rate` | 30 | |
+| `smtp_tls_checks` | false | test STARTTLS of the MX hosts: needs outbound port 25, and the node's forward and reverse DNS must match |
+| `nameservers` | `[]` | DNS resolvers to use; empty: the node resolver |
+| `dns_timeout` | 2.0 | seconds |
+| `bimi_selector` | `default` | |
+| `cache_max_age` | 1800 | seconds an on-demand result is reused |
+| `domains` | `[]` | monitored domains entered here |
+| `sync_sources` | `[]` | modules whose domains are monitored too (`list-sync-sources`) |
+| `check_interval_hours` | 6 | hours between two checks of a monitored domain; 0: no scheduled checks |
+| `retention_days` | 90 | history kept per domain (the latest result is always kept) |
+| `metrics_enabled` | true | metrics, alert rules and dashboard for ns8-metrics |
+| `regenerate_api_key` | | in `configure-module` only: replace the API key |
 
-Launch `configure-module`, by setting the following parameters:
-- `host`: a fully qualified domain name for the application
-- `http2https`: enable or disable HTTP to HTTPS redirection (true/false)
-- `lets_encrypt`: enable or disable Let's Encrypt certificate (true/false)
+## Actions
 
+| Action | Role | Purpose |
+|---|---|---|
+| `configure-module` | admin | settings |
+| `get-configuration` | reader | settings without secrets, monitored domains with their source, endpoints, cluster metrics |
+| `reveal-api-key` | admin | the API key |
+| `list-domain-results` | reader | latest status, score, problems and per-check status of each monitored domain |
+| `get-domain-result` | reader | latest full checkdmarc result of a domain, with its summary and history |
+| `check-domain` | admin | check any domain now (`{"domain", "smtp_tls"}`) |
+| `scan-domains` | admin | check every monitored domain now (or `{"domain"}`) |
+| `list-sync-sources` | reader | installed ns8-kumomta, ns8-parsedmarc and ns8-mail instances that can give domains |
 
-Example:
+Results are public DNS data: readers can see them; the API key never
+leaves `reveal-api-key`.
+
+## How it works
 
 ```
-api-cli run configure-module --agent module/kickstart1 --data - <<EOF
-{
-  "host": "kickstart.domain.com",
-  "http2https": true,
-  "lets_encrypt": false
-}
-EOF
+Traefik https://<host>/      ──▶ checkdmarc-web  (checkdmarc-web-frontend, port 8081)
+                                        │ BACKEND_URL http://127.0.0.1:8080 (in the pod)
+Traefik https://<host>/api   ──▶ checkdmarc-api  (API + scheduler, port 8080)
+                                        │
+                                   state/data/results.db  ◀── actions, export-metrics
 ```
 
-The above command will:
-- start and configure the kickstart instance
-- configure a virtual host for trafik to access the instance
+- One pod (`checkdmarc.service`) with two containers of the same image,
+  `ghcr.io/geniusdynamics/checkdmarc-app`: Python 3.13, checkdmarc (pinned,
+  updated by Renovate), the API and scheduler of this module, and the
+  frontend at a pinned tag.
+- The API also answers the endpoint of the upstream
+  [checkdmarc-web-backend](https://github.com/domainaware/checkdmarc-web-backend)
+  (`GET /domain/<domain>`) inside the pod, so the upstream frontend works
+  unchanged.
+- The scheduler wakes every minute, checks the domains whose last check is
+  older than `check_interval_hours`, stores the full result with a summary
+  (status per check, SPF lookup counts, DMARC policy, MTA-STS mode,
+  problems, a 0–100 score), and purges old results daily.
+- `checkdmarc-sync.timer` refreshes the domains of the sync sources daily;
+  their events refresh them at once.
 
-## Get the configuration
-You can retrieve the configuration with
+### Score
 
-```
-api-cli run get-configuration --agent module/kickstart1
-```
+Each check has a weight (SPF 25, DMARC 30, MX 10, MTA-STS 10, TLS-RPT 10,
+DNSSEC 5, NS 5, BIMI 5). A check gives its full weight when it passes, half
+with warnings (DMARC `p=none`, MTA-STS `testing`), nothing when missing or
+broken; a missing BIMI record gives half. An SPF record over 10 DNS lookups
+or 2 void lookups is broken. Overall status: `error` when SPF or DMARC is
+missing or broken, or the domain does not exist; `warning` when anything
+else is not clean; else `ok`.
+
+## Cluster metrics (ns8-metrics)
+
+With `metrics_enabled`, `bin/export-metrics` prints the latest results in
+the Prometheus format; the node runs it every 5 minutes (core 3.24.0 or
+later) and serves it through its node_exporter with the module label. The
+alert rules and a Grafana dashboard are published in
+`module/<id>/metrics_alert_rules` and `module/<id>/metrics_dashboards`
+(field `checkdmarc`). Without ns8-metrics nothing changes.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `checkdmarc_up`, `checkdmarc_collect_timestamp_seconds` | | export health |
+| `checkdmarc_monitored_domains` | | |
+| `checkdmarc_domain_score` | domain | 0–100 |
+| `checkdmarc_domain_status` | domain | 0 ok, 1 warning, 3 error |
+| `checkdmarc_check_status` | domain, check | 0 ok, 1 warning, 2 missing, 3 error |
+| `checkdmarc_spf_dns_lookups`, `checkdmarc_spf_void_dns_lookups` | domain | |
+| `checkdmarc_dmarc_policy` | domain | 0 none, 1 quarantine, 2 reject |
+| `checkdmarc_mta_sts_mode` | domain | 0 none, 1 testing, 2 enforce |
+| `checkdmarc_mx_starttls` | domain | 1 when every MX offers STARTTLS (only with `smtp_tls_checks`) |
+| `checkdmarc_domain_last_check_timestamp_seconds` | domain | |
+
+| Alert | Condition | Severity |
+|---|---|---|
+| `CheckdmarcDomainError` | status error for 1 hour | critical |
+| `CheckdmarcSpfTooManyLookups` | SPF over 10 lookups | critical |
+| `CheckdmarcMxNoStarttls` | an MX without STARTTLS | warning |
+| `CheckdmarcScoreLow` | score below 60 for 6 hours | warning |
+| `CheckdmarcCheckStale` | a domain not checked for a day | warning |
+| `CheckdmarcMetricsStale` | export-metrics not run for 30 minutes | warning |
+| `CheckdmarcDmarcNotEnforced` | `p=none` for 7 days | info |
+
+## Backup, restore, clone
+
+The backup holds `settings.json`, the API key, the synced domains and a
+consistent copy of the results (`module-dump-state`). Restore and clone
+apply the settings again with Let's Encrypt off.
 
 ## Uninstall
 
-To uninstall the instance:
+    remove-module --no-preserve checkdmarc1
 
-    remove-module --no-preserve kickstart1
+## Tests
 
-## Update
+- `tests/unit` (no node, no DNS): `python3 -m unittest discover -s tests/unit -v`
+  with `flask` and `jsonschema` installed; the "Unit tests" workflow runs
+  them on every push.
+- `tests/` (Robot Framework, QEMU in CI): install, validation, API through
+  Traefik with and without the key, public check, web frontend, scheduler,
+  metrics, allowlist and frontend toggle, domain sources and events,
+  removal.
 
-To Update the instance:
+## Credits
 
-    api-cli run update-module --data '{"module_url":"ghcr.io/nethserver/kickstart:latest","instances":["kickstart1"],"force":true}'
-
-## Smarthost setting discovery
-
-Some configuration settings, like the smarthost setup, are not part of the
-`configure-module` action input: they are discovered by looking at some
-Redis keys.  To ensure the module is always up-to-date with the
-centralized [smarthost
-setup](https://nethserver.github.io/ns8-core/core/smarthost/) every time
-kickstart starts, the command `bin/discover-smarthost` runs and refreshes
-the `state/smarthost.env` file with fresh values from Redis.
-
-Furthermore if smarthost setup is changed when kickstart is already
-running, the event handler `events/smarthost-changed/10reload_services`
-restarts the main module service.
-
-See also the `systemd/user/kickstart.service` file.
-
-This setting discovery is just an example to understand how the module is
-expected to work: it can be rewritten or discarded completely.
-
-## Debug
-
-some CLI are needed to debug
-
-- The module runs under an agent that initiate a lot of environment variables (in /home/kickstart1/.config/state), it could be nice to verify them
-on the root terminal
-
-    `runagent -m kickstart1 env`
-
-- you can become runagent for testing scripts and initiate all environment variables
-  
-    `runagent -m kickstart1`
-
- the path become : 
-```
-    echo $PATH
-    /home/kickstart1/.config/bin:/usr/local/agent/pyenv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/usr/
-```
-
-- if you want to debug a container or see environment inside
- `runagent -m kickstart1`
- ```
-podman ps
-CONTAINER ID  IMAGE                                      COMMAND               CREATED        STATUS        PORTS                    NAMES
-d292c6ff28e9  localhost/podman-pause:4.6.1-1702418000                          9 minutes ago  Up 9 minutes  127.0.0.1:20015->80/tcp  80b8de25945f-infra
-d8df02bf6f4a  docker.io/library/postgres:15.5-alpine3.19          --character-set-s...  9 minutes ago  Up 9 minutes  127.0.0.1:20015->80/tcp  postgresql-app
-9e58e5bd676f  docker.io/library/nginx:stable-alpine3.17  nginx -g daemon o...  9 minutes ago  Up 9 minutes  127.0.0.1:20015->80/tcp  kickstart-app
-```
-
-you can see what environment variable is inside the container
-```
-podman exec  kickstart-app env
-TERM=xterm
-container=podman
-NGINX_VERSION=1.24.0
-PKG_RELEASE=1
-NJS_VERSION=0.7.12
-NGINX_IMAGE=docker.io/nginx:stable-alpine3.17
-CONFIG_DATABASE_URI="postgresql://postgres:Nethesis,1234@127.0.0.1:5432/toto"
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-HOME=/root
-```
-
-you can run a shell inside the container
-
-```
-podman exec -ti   kickstart-app sh
-/ # 
-```
-## Testing
-
-Test the module using the `test-module.sh` script:
-
-
-    ./test-module.sh <NODE_ADDR> ghcr.io/nethserver/kickstart:latest
-
-The tests are made using [Robot Framework](https://robotframework.org/)
-
-## UI translation
-
-Translated with [Weblate](https://hosted.weblate.org/projects/ns8/).
-
-To setup the translation process:
-
-- add [GitHub Weblate app](https://docs.weblate.org/en/latest/admin/continuous.html#github-setup) to your repository
-- add your repository to [hosted.weblate.org]((https://hosted.weblate.org) or ask a NethServer developer to add it to ns8 Weblate project
+checkdmarc, checkdmarc-web-frontend and checkdmarc-web-backend are by Sean
+Whalen (domainaware), Apache-2.0.
