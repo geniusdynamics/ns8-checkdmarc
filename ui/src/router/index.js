@@ -6,6 +6,8 @@ import Vue from "vue";
 import VueRouter from "vue-router";
 import Status from "../views/Status.vue";
 import Settings from "../views/Settings.vue";
+import Domains from "../views/Domains.vue";
+import CheckDomain from "../views/CheckDomain.vue";
 
 Vue.use(VueRouter);
 
@@ -15,6 +17,16 @@ const routes = [
     name: "Status",
     component: Status,
     alias: "/status", // important
+  },
+  {
+    path: "/domains",
+    name: "Domains",
+    component: Domains,
+  },
+  {
+    path: "/check",
+    name: "CheckDomain",
+    component: CheckDomain,
   },
   {
     path: "/settings",
