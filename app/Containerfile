@@ -1,0 +1,41 @@
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# checkdmarc application image: the checkdmarc library, the API and
+# scheduler of this module (checkdmarc_app) and the upstream web frontend
+# (checkdmarc-web-frontend, pinned tag). Built by build-images.sh.
+
+FROM docker.io/library/python:3.13.18-slim
+
+# renovate: datasource=pypi depName=checkdmarc
+ARG CHECKDMARC_VERSION=6.0.4
+# renovate: datasource=github-tags depName=domainaware/checkdmarc-web-frontend
+ARG FRONTEND_VERSION=v1.0.5
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN pip install "checkdmarc==${CHECKDMARC_VERSION}" "flask==3.1.*" "waitress==3.0.*" \
+        "requests==2.*" "python-dotenv==1.*" \
+    && python -c "import checkdmarc; print('checkdmarc', checkdmarc.__version__)"
+
+# Upstream frontend, unchanged: it reads SITE_NAME, SITE_OWNER,
+# SITE_OWNER_URL, BACKEND_URL, BACKEND_API_KEY and CHECK_SMTP_TLS
+ADD https://github.com/domainaware/checkdmarc-web-frontend/archive/refs/tags/${FRONTEND_VERSION}.tar.gz /tmp/frontend.tar.gz
+RUN mkdir -p /opt/frontend \
+    && tar -xzf /tmp/frontend.tar.gz -C /opt/frontend --strip-components=1 \
+    && rm /tmp/frontend.tar.gz \
+    && test -f /opt/frontend/main.py
+
+COPY checkdmarc_app /opt/checkdmarc_app
+WORKDIR /opt
+EXPOSE 8080 8081
+VOLUME /data
+# The commands are given by the systemd units of the module:
+#   python -m checkdmarc_app            API and scheduler on :8080
+#   waitress-serve --listen=0.0.0.0:8081 --call ... (frontend, see the unit)
+CMD ["python", "-m", "checkdmarc_app"]

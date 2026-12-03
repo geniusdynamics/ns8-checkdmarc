@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Apply the restored or cloned settings (secrets and results came with the
+# state directory), with Let's Encrypt off: the DNS may not point here yet
+
+import os
+import agent
+import agent.tasks
+import checkdmarc_ns8 as cd
+
+data = cd.configure_payload(cd.load_settings())
+data["lets_encrypt"] = False
+ret = agent.tasks.run(agent_id=os.environ["AGENT_ID"], action="configure-module", data=data)
+agent.assert_exp(ret["exit_code"] == 0, "The configure-module subtask failed!")

@@ -1,0 +1,36 @@
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The upstream checkdmarc-web-frontend, unchanged, asking the API of the
+# pod. Started only with web_enabled (the marker file web.enabled).
+
+[Unit]
+Description=checkdmarc web frontend
+BindsTo=checkdmarc.service
+After=checkdmarc.service checkdmarc-api.service
+ConditionPathExists=%S/state/web.enabled
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/checkdmarc-web.pid %t/checkdmarc-web.ctr-id
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/checkdmarc-web.pid \
+    --cidfile %t/checkdmarc-web.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/checkdmarc.pod-id --replace -d --name checkdmarc-web \
+    --env-file=%S/state/app.env \
+    --env-file=%S/state/secrets/app-secrets.env \
+    --workdir /opt/frontend \
+    ${CHECKDMARC_APP_IMAGE} waitress-serve --listen=0.0.0.0:8081 --threads=8 main:app
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/checkdmarc-web.ctr-id -t 10
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/checkdmarc-web.ctr-id
+PIDFile=%t/checkdmarc-web.pid
+Type=forking
+SyslogIdentifier=%N
+
+[Install]
+WantedBy=default.target

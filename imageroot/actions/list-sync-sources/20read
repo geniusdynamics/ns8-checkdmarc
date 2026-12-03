@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Installed modules that can give domains to monitor, with their state
+
+import json
+import sys
+import agent
+import checkdmarc_ns8 as cd
+
+settings = cd.load_settings()
+synced = cd.load_synced()
+sources = []
+for item in cd.list_sources(agent.redis_connect()):
+    item["enabled"] = item["module_id"] in settings["sync_sources"]
+    item["domains"] = len(synced.get(item["module_id"], []))
+    sources.append(item)
+json.dump({"sources": sources}, fp=sys.stdout)

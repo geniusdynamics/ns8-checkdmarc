@@ -1,0 +1,55 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Monitored domains",
+    "$id": "http://nethserver.org/json-schema/task/output/checkdmarc/list-domain-results",
+    "type": "object",
+    "required": [
+        "domains"
+    ],
+    "properties": {
+        "domains": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "domain": {
+                        "type": "string"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ok",
+                            "warning",
+                            "error",
+                            "pending"
+                        ]
+                    },
+                    "score": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "checked_at": {
+                        "type": "string"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "checks": {
+                        "type": "object"
+                    }
+                }
+            }
+        }
+    }
+}

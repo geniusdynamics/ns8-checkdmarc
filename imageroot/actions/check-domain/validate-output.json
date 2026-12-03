@@ -1,0 +1,20 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Check result",
+    "$id": "http://nethserver.org/json-schema/task/output/checkdmarc/check-domain",
+    "type": "object",
+    "required": [
+        "summary"
+    ],
+    "properties": {
+        "summary": {
+            "type": "object"
+        },
+        "result": {
+            "type": "object"
+        },
+        "cached": {
+            "type": "boolean"
+        }
+    }
+}

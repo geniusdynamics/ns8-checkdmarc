@@ -1,0 +1,37 @@
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# API and scheduler: on-demand checks, monitored domains, results in
+# state/data/results.db
+
+[Unit]
+Description=checkdmarc API and scheduler
+BindsTo=checkdmarc.service
+After=checkdmarc.service
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/mkdir -p data
+ExecStartPre=/bin/rm -f %t/checkdmarc-api.pid %t/checkdmarc-api.ctr-id
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/checkdmarc-api.pid \
+    --cidfile %t/checkdmarc-api.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/checkdmarc.pod-id --replace -d --name checkdmarc-api \
+    --env-file=%S/state/app.env \
+    --env-file=%S/state/secrets/app-secrets.env \
+    --env PORT=8080 \
+    --volume ./data:/data:Z \
+    ${CHECKDMARC_APP_IMAGE} python -m checkdmarc_app
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/checkdmarc-api.ctr-id -t 10
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/checkdmarc-api.ctr-id
+PIDFile=%t/checkdmarc-api.pid
+Type=forking
+SyslogIdentifier=%N
+
+[Install]
+WantedBy=default.target

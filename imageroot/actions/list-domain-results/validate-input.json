@@ -1,0 +1,10 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "List the results of the monitored domains",
+    "$id": "http://nethserver.org/json-schema/task/input/checkdmarc/list-domain-results",
+    "type": "object",
+    "examples": [
+        {}
+    ],
+    "properties": {}
+}

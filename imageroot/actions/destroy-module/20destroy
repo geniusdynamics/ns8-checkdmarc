@@ -1,1 +1,27 @@
-# Placeholder, see bug NethServer/dev#7058
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Remove the API route and the metrics keys (Traefik removes the routes
+# named after the module on module-removed; the -api route is ours)
+
+import os
+import sys
+import agent
+import checkdmarc_ns8 as cd
+
+module_id = os.environ["MODULE_ID"]
+try:
+    traefik_id = agent.resolve_agent_id("traefik@node")
+    if traefik_id:
+        agent.tasks.run(agent_id=traefik_id, action="delete-route", data={"instance": f"{module_id}-api"},
+                        extra={"isNotificationHidden": True})
+except Exception as ex:
+    print(agent.SD_WARNING + f"API route not removed: {ex}", file=sys.stderr)
+try:
+    cd.publish_metrics(agent.redis_connect(privileged=True), module_id, False)
+except Exception as ex:
+    print(agent.SD_WARNING + f"cluster metrics not removed: {ex}", file=sys.stderr)

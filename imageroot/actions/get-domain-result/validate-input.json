@@ -1,0 +1,26 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Latest result of a domain",
+    "$id": "http://nethserver.org/json-schema/task/input/checkdmarc/get-domain-result",
+    "type": "object",
+    "required": [
+        "domain"
+    ],
+    "examples": [
+        {
+            "domain": "example.org"
+        }
+    ],
+    "properties": {
+        "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 253
+        },
+        "history": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+        }
+    }
+}

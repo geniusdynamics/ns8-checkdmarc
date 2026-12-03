@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Check every monitored domain now (in the background), or one at once
+
+import json
+import sys
+import urllib.parse
+import agent
+import checkdmarc_ns8 as cd
+
+request = json.load(sys.stdin)
+if request.get("domain"):
+    domain = cd.normalize_domain(request["domain"])
+    if not domain or domain not in cd.monitored_domains(cd.load_settings()):
+        agent.set_status("validation-failed")
+        json.dump([{"field": "domain", "parameter": "domain", "value": request["domain"], "error": "not_monitored"}],
+                  fp=sys.stdout)
+        sys.exit(3)
+    json.dump(cd.app_request(f"/api/v1/domains/{urllib.parse.quote(domain)}/check", method="POST"), fp=sys.stdout)
+else:
+    json.dump(cd.app_request("/api/v1/scan", method="POST"), fp=sys.stdout)

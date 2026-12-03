@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Latest result of each monitored domain: status, score, problems, the
+# status of each check. Public DNS data only: readers can run it.
+
+import json
+import sys
+import checkdmarc_ns8 as cd
+from checkdmarc_app import store
+
+settings = cd.load_settings()
+sources = cd.domain_sources(settings)
+latest = store.latest(cd.DATA_DIR, list(sources))
+items = []
+for domain, origin in sorted(sources.items()):
+    view = latest.get(domain)
+    item = {"domain": domain, "sources": origin, "status": "pending", "score": None, "checked_at": "",
+            "problems": [], "checks": {}}
+    if view:
+        item.update({"status": view["status"], "score": view["score"], "checked_at": view["checked_at"],
+                     "problems": view["summary"]["problems"],
+                     "checks": {k: v["status"] for k, v in view["summary"]["checks"].items()}})
+    items.append(item)
+json.dump({"domains": items}, fp=sys.stdout)

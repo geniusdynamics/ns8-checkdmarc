@@ -1,35 +1,145 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
-    "title": "Configure kickstart",
-    "$id": "http://nethserver.org/json-schema/task/input/kickstart/configure-module",
-    "description": "Configure kickstart",
+    "title": "Configure checkdmarc",
+    "$id": "http://nethserver.org/json-schema/task/input/checkdmarc/configure-module",
     "examples": [
         {
-            "host": "kickstart.domain.org",
-            "http2https": true,
-            "lets_encrypt": true
+            "host": "dmarc-check.example.org",
+            "lets_encrypt": true,
+            "web_enabled": true,
+            "api_enabled": true,
+            "api_allowlist": [
+                "192.168.1.0/24"
+            ],
+            "domains": [
+                "example.org"
+            ],
+            "sync_sources": [
+                "kumomta1",
+                "parsedmarc1"
+            ]
         }
     ],
     "type": "object",
-    "required": [
-        "host"
-    ],
     "properties": {
         "host": {
             "type": "string",
-            "description": "Host name for the application, like 'kickstart.domain.org'",
-            "format": "hostname",
-            "pattern": "\\."
+            "maxLength": 253,
+            "description": "Host name of the web frontend (/) and of the API (/api), like 'dmarc-check.example.org'"
         },
         "lets_encrypt": {
-            "type": "boolean",
-            "title": "Let's Encrypt certificate",
-            "description": "Request a valid Let's Encrypt certificate."
+            "type": "boolean"
         },
         "http2https": {
+            "type": "boolean"
+        },
+        "web_enabled": {
             "type": "boolean",
-            "title": "HTTP to HTTPS redirection",
-            "description": "Redirect all the HTTP requests to HTTPS"
+            "description": "Serve the checkdmarc web frontend at https://<host>/"
+        },
+        "web_allowlist": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "maxLength": 64
+            },
+            "description": "IP addresses or networks (CIDR); empty allows everyone"
+        },
+        "site_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+        },
+        "site_owner": {
+            "type": "string",
+            "maxLength": 128
+        },
+        "site_owner_url": {
+            "type": "string",
+            "maxLength": 512
+        },
+        "api_enabled": {
+            "type": "boolean",
+            "description": "Publish the HTTP API at https://<host>/api/v1"
+        },
+        "api_allowlist": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "maxLength": 64
+            },
+            "description": "IP addresses or networks (CIDR); empty allows everyone"
+        },
+        "public_checks": {
+            "type": "boolean",
+            "description": "Allow on-demand checks without the API key (rate limited per client)"
+        },
+        "public_rate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+        },
+        "smtp_tls_checks": {
+            "type": "boolean",
+            "description": "Test STARTTLS of the MX hosts (needs outbound port 25 and matching forward/reverse DNS of the node)"
+        },
+        "nameservers": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "maxLength": 64
+            },
+            "description": "DNS resolvers to use; empty: the node resolver"
+        },
+        "dns_timeout": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 30
+        },
+        "bimi_selector": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,63}$"
+        },
+        "cache_max_age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400
+        },
+        "domains": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "maxLength": 253
+            },
+            "description": "Domains monitored by this instance"
+        },
+        "sync_sources": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "pattern": "^(kumomta|parsedmarc|mail|postal)[0-9]+$"
+            },
+            "description": "Modules whose domains are monitored too (list-sync-sources)"
+        },
+        "check_interval_hours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 168,
+            "description": "Hours between two checks of a monitored domain; 0 disables scheduled checks"
+        },
+        "retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+        },
+        "metrics_enabled": {
+            "type": "boolean",
+            "description": "Publish metrics, alert rules and a dashboard for the cluster metrics module"
+        },
+        "regenerate_api_key": {
+            "type": "boolean",
+            "description": "Replace the API key (reveal-api-key returns it)"
         }
-    }
+    },
+    "additionalProperties": false
 }

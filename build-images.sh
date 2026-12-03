@@ -1,81 +1,66 @@
 #!/bin/bash
 
 #
-# Copyright (C) 2023 Nethesis S.r.l.
+# Copyright (C) 2026 Genius Dynamics
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# Terminate on error
+# Two images:
+# - checkdmarc-app: Python with the checkdmarc library, the API and
+#   scheduler of this module (app/checkdmarc_app) and the upstream web
+#   frontend (app/Containerfile);
+# - checkdmarc: the NS8 module (imageroot, the UI). It refers to the app
+#   image of the same tag in org.nethserver.images.
+
 set -e
 
-# Prepare variables for later use
 images=()
-# The image will be pushed to GitHub container registry
-repobase="${REPOBASE:-ghcr.io/nethserver}"
-# Configure the image name
-reponame="kickstart"
-# Node.js 25+ no longer ships Corepack, install it from npm
+repobase="${REPOBASE:-ghcr.io/geniusdynamics}"
+reponame="checkdmarc"
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.36.0
 
-# Create a new empty container image
+echo "Building the application image..."
+buildah build --layers --force-rm --tag "${repobase}/${reponame}-app" app
+images+=("${repobase}/${reponame}-app")
+
 container=$(buildah from scratch)
 
-# Reuse existing nodebuilder-kickstart container, to speed up builds
-if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-kickstart; then
+if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-checkdmarc; then
     echo "Pulling NodeJS runtime..."
-    buildah from --name nodebuilder-kickstart -v "${PWD}:/usr/src:Z" docker.io/library/node:26.13.1-slim
-    buildah run nodebuilder-kickstart sh -c "npm install -g corepack@${corepack_version} && corepack enable"
+    buildah from --name nodebuilder-checkdmarc -v "${PWD}:/usr/src:Z" docker.io/library/node:26.13.1-slim
+    buildah run nodebuilder-checkdmarc sh -c "npm install -g corepack@${corepack_version} && corepack enable"
 fi
 
 echo "Build static UI files with node..."
 buildah run \
     --workingdir=/usr/src/ui \
     --env="NODE_OPTIONS=--openssl-legacy-provider" \
-    nodebuilder-kickstart \
+    nodebuilder-checkdmarc \
     sh -c "yarn install && yarn build"
 
-# Add imageroot directory to the container image
 buildah add "${container}" imageroot /imageroot
+# The result store and summary code of the app, for the actions and the
+# metrics export (standard library only)
+buildah add "${container}" app/checkdmarc_app/__init__.py /imageroot/pypkg/checkdmarc_app/__init__.py
+buildah add "${container}" app/checkdmarc_app/store.py /imageroot/pypkg/checkdmarc_app/store.py
+buildah add "${container}" app/checkdmarc_app/summary.py /imageroot/pypkg/checkdmarc_app/summary.py
 buildah add "${container}" ui/dist /ui
-# Setup the entrypoint, ask to reserve one TCP port with the label and set a rootless container
-# Select you image(s) with the label org.nethserver.images
-# ghcr.io/xxxxx is the GitHub container registry or your own registry or docker.io for Docker Hub
-# The image tag is set to latest by default, but can be overridden with the IMAGETAG environment variable
-# --label="org.nethserver.images=docker.io/mariadb:13.0.2 docker.io/roundcube/roundcubemail:1.6.19-apache"
-# rootfull=0 === rootless container
-# tcp-ports-demand=1 number of tcp Port to reserve , 1 is the minimum, can be udp or tcp
+# Authorizations: Traefik routes; the reader role of the modules whose
+# domains can be monitored (sync_sources)
 buildah config --entrypoint=/ \
-    --label="org.nethserver.authorizations=traefik@node:routeadm" \
-    --label="org.nethserver.tcp-ports-demand=1" \
+    --label="org.nethserver.authorizations=traefik@node:routeadm kumomta@any:reader parsedmarc@any:reader mail@any:reader" \
+    --label="org.nethserver.tcp-ports-demand=2" \
     --label="org.nethserver.rootfull=0" \
     --label="org.nethserver.min-core=3.20.1" \
-    --label="org.nethserver.images=docker.io/postgres:17.11-alpine docker.io/nginx:1.31.8-alpine" \
+    --label="org.nethserver.images=${repobase}/${reponame}-app:${IMAGETAG:-latest}" \
     "${container}"
-# Commit the image
 buildah commit "${container}" "${repobase}/${reponame}"
-
-# Append the image URL to the images array
 images+=("${repobase}/${reponame}")
 
-#
-# NOTICE:
-#
-# It is possible to build and publish multiple images.
-#
-# 1. create another buildah container
-# 2. add things to it and commit it
-# 3. append the image url to the images array
-#
-
-#
-# Setup CI when pushing to Github. 
-# Warning! docker::// protocol expects lowercase letters (,,)
 if [[ -n "${CI}" ]]; then
-    # Set output value for Github Actions
     printf "images=%s\n" "${images[*],,}" >> "${GITHUB_OUTPUT}"
 else
-    # Just print info for manual push
     printf "Publish the images with:\n\n"
     for image in "${images[@],,}"; do printf "  buildah push %s docker://%s:%s\n" "${image}" "${image}" "${IMAGETAG:-latest}" ; done
     printf "\n"

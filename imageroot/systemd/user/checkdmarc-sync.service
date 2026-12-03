@@ -1,0 +1,18 @@
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Refresh the domains of the enabled sources (kumomta, parsedmarc, mail
+# modules) through their reader actions. The events of those modules keep
+# them current between two runs.
+
+[Unit]
+Description=checkdmarc domain sources sync
+
+[Service]
+Type=oneshot
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+ExecStart=runagent sync-sources
+SyslogIdentifier=%N
