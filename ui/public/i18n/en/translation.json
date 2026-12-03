@@ -123,7 +123,12 @@
     "present": "Present",
     "error": "Error",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "dns_host": "DNS host",
+    "dns_host_unmanaged": "The zone of this domain is not managed by {module}: fix the records at the DNS host.",
+    "dns_host_zone": "The zone {zone} is managed by {module}. Records a mail module writes through it can be fixed on that module's Mail domains page.",
+    "dns_host_written_by": "Written by",
+    "dns_host_no_rule": "Give this module a read rule in dnshelper (Access page) to see which modules wrote the records."
   },
   "check": {
     "title": "Check a domain",
@@ -194,7 +199,7 @@
     "retention_days_helper": "Check results older than this are deleted, from 1 to 3650 days",
     "sync_sources": "Sync sources",
     "sync_sources_helper": "Monitor the domains of these modules. The list follows each module automatically.",
-    "no_sync_sources": "No compatible modules found (kumomta, parsedmarc, mail)",
+    "no_sync_sources": "No compatible modules found (kumomta, parsedmarc, mail, mailcow, carbonio, postal)",
     "sync_source_label": "{name} - {kind} - no domains | {name} - {kind} - 1 domain | {name} - {kind} - {n} domains",
     "kind_kumomta": "KumoMTA",
     "kind_parsedmarc": "parsedmarc",
@@ -203,7 +208,10 @@
     "metrics_enabled_helper": "Export the check results to the cluster metrics module (Prometheus and Grafana)",
     "domain_already_used_in_traefik": "Domain already used in traefik",
     "host_pattern": "Must be a valid fully qualified domain name",
-    "host_format": "Must be a valid fully qualified domain name"
+    "host_format": "Must be a valid fully qualified domain name",
+    "kind_mailcow": "mailcow",
+    "kind_carbonio": "Carbonio",
+    "kind_postal": "Postal"
   },
   "validation": {
     "host_required": "Required",

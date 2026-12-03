@@ -24,4 +24,9 @@ if not view:
     sys.exit(3)
 if request.get("history", 20):
     view["history"] = store.history(cd.DATA_DIR, domain, request.get("history", 20))
+# Who publishes the records: ns8-dnshelper zone and the modules that wrote them
+try:
+    view["dns_host"] = cd.dns_host(domain)
+except Exception as ex:
+    print(agent.SD_WARNING + f"dnshelper not asked: {ex}", file=sys.stderr)
 json.dump(view, fp=sys.stdout)

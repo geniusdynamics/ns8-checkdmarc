@@ -117,6 +117,35 @@ class SourcesTest(StateDir):
         rdb.get.return_value = ""
         kinds = [(s["module_id"], s["kind"]) for s in cd.list_sources(rdb)]
         self.assertEqual(kinds, [("kumomta1", "kumomta"), ("mail1", "mail"), ("parsedmarc2", "parsedmarc")])
+        rdb.hgetall.return_value = {"mailcow1": "1", "carbonio1": "1", "postal3": "2"}
+        kinds = [s["module_id"] for s in cd.list_sources(rdb)]
+        self.assertEqual(kinds, ["carbonio1", "mailcow1", "postal3"])
+
+    def test_mail_module_source(self):
+        def runner(agent_id, action, data, extra):
+            self.assertEqual((agent_id, action), ("module/mailcow1", "list-domains"))
+            return {"exit_code": 0, "output": {"domains": [{"domain": "example.org", "records": []}],
+                                               "settings": {}}}
+        self.assertEqual(cd.fetch_source("mailcow1", runner), ["example.org"])
+
+    def test_dns_host(self):
+        rdb = MagicMock()
+        rdb.get.return_value = ""
+        self.assertEqual(cd.dns_host("example.org", rdb, MagicMock())["dnshelper"], "")
+        rdb.get.return_value = "dnshelper1"
+
+        def runner(agent_id, action, data, extra):
+            if action == "has-zone":
+                return {"exit_code": 0, "output": {"managed": True, "zone": "example.org", "allowed": True}}
+            return {"exit_code": 0, "output": {"zone": "example.org", "owners": [
+                {"name": "dkim._domainkey.mail", "type": "TXT", "callers": ["module/mailcow1"]},
+                {"name": "_dmarc", "type": "TXT", "callers": ["module/mailcow1"]},
+                {"name": "www", "type": "CNAME", "callers": ["module/web1"]}]}}
+        out = cd.dns_host("mail.example.org", rdb, runner)
+        self.assertEqual((out["managed"], out["zone"]), (True, "example.org"))
+        self.assertEqual([o["name"] for o in out["owners"]], ["dkim._domainkey.mail.example.org"])
+        out = cd.dns_host("example.org", rdb, runner)
+        self.assertEqual(len(out["owners"]), 3)
 
 
 class MetricsTest(StateDir):

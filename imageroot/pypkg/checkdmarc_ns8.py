@@ -70,7 +70,7 @@ DEFAULTS = {
     "metrics_enabled": True,
 }
 
-SOURCE_RE = re.compile(r"^(kumomta|parsedmarc|mail|postal)[0-9]+$")
+SOURCE_RE = re.compile(r"^(kumomta|parsedmarc|mail|postal|mailcow|carbonio)[0-9]+$")
 DOMAIN_RE = re.compile(r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$")
 SYNC_EVENTS = ("kumomta-domains-changed", "dmarc-domains-changed")
 
@@ -226,6 +226,10 @@ SOURCE_ACTIONS = {
     "kumomta": ["list-domains", "list-inbound-rules"],
     "parsedmarc": ["get-configuration"],
     "mail": ["list-domains"],
+    # Mail domains of the mail modules (their list-domains action, pypkg/maildns.py)
+    "mailcow": ["list-domains"],
+    "carbonio": ["list-domains"],
+    "postal": ["list-domains"],
 }
 
 
@@ -256,6 +260,40 @@ def list_sources(rdb):
                           "kind": re.sub(r"[0-9]+$", "", module_id),
                           "ui_name": rdb.get(f"module/{module_id}/ui_name") or ""})
     return found
+
+
+def dns_host(domain, rdb=None, runner=None):
+    """Whether ns8-dnshelper manages the zone of a domain, and which modules
+    wrote the mail records it may read there (role dnsreader; dnshelper
+    shows a module only the zones and records an access rule gives it).
+    {"dnshelper": "", ...} when there is no dnshelper."""
+    if runner is None or rdb is None:
+        import agent
+        import agent.tasks
+        runner = runner or agent.tasks.run
+        rdb = rdb or agent.redis_connect(use_replica=True)
+    module_id = rdb.get("cluster/default_instance/dnshelper") or ""
+    out = {"dnshelper": module_id, "managed": False, "zone": "", "allowed": False, "owners": []}
+    if not module_id:
+        return out
+    result = runner(agent_id=f"module/{module_id}", action="has-zone", data={"name": domain},
+                    extra={"isNotificationHidden": True})
+    info = result.get("output") if result.get("exit_code") == 0 else None
+    if not isinstance(info, dict):
+        return out
+    out.update(managed=bool(info.get("managed")), zone=info.get("zone") or "", allowed=bool(info.get("allowed")))
+    if out["managed"] and out["allowed"]:
+        result = runner(agent_id=f"module/{module_id}", action="list-owners", data={"zone": out["zone"]},
+                        extra={"isNotificationHidden": True})
+        owners = (result.get("output") or {}).get("owners") if result.get("exit_code") == 0 else None
+        for item in owners or []:
+            name = item.get("name") or "@"
+            # The records of this domain: its apex, _dmarc, *._domainkey, _smtp._tls...
+            full = out["zone"] if name == "@" else f"{name}.{out['zone']}"
+            if (full == domain or full.endswith("." + domain)) and not item.get("removed"):
+                out["owners"].append({"name": full, "type": item.get("type", ""),
+                                      "callers": item.get("callers") or []})
+    return out
 
 
 def apply_event(event, source):

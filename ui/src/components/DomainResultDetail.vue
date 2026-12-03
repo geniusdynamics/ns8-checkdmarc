@@ -106,6 +106,50 @@
       </div>
     </div>
 
+    <!-- DNS host: ns8-dnshelper zone and the modules that wrote the records -->
+    <div v-if="dnsHost && dnsHost.dnshelper" class="section">
+      <h6 class="section-title">{{ $t("detail.dns_host") }}</h6>
+      <p v-if="!dnsHost.managed" class="helper">
+        {{ $t("detail.dns_host_unmanaged", { module: dnsHost.dnshelper }) }}
+      </p>
+      <template v-else>
+        <p class="helper">
+          {{
+            $t("detail.dns_host_zone", {
+              zone: dnsHost.zone,
+              module: dnsHost.dnshelper,
+            })
+          }}
+        </p>
+        <cv-structured-list v-if="dnsHost.owners.length" condensed>
+          <template slot="headings">
+            <cv-structured-list-heading>{{
+              $t("detail.record")
+            }}</cv-structured-list-heading>
+            <cv-structured-list-heading>{{
+              $t("detail.dns_host_written_by")
+            }}</cv-structured-list-heading>
+          </template>
+          <template slot="items">
+            <cv-structured-list-item
+              v-for="owner in dnsHost.owners"
+              :key="owner.name + owner.type"
+            >
+              <cv-structured-list-data
+                >{{ owner.type }} {{ owner.name }}</cv-structured-list-data
+              >
+              <cv-structured-list-data>{{
+                owner.callers.map((c) => c.replace("module/", "")).join(", ")
+              }}</cv-structured-list-data>
+            </cv-structured-list-item>
+          </template>
+        </cv-structured-list>
+        <p v-else-if="!dnsHost.allowed" class="helper">
+          {{ $t("detail.dns_host_no_rule") }}
+        </p>
+      </template>
+    </div>
+
     <!-- history -->
     <div v-if="history.length" class="section">
       <h6 class="section-title">{{ $t("detail.history") }}</h6>
@@ -213,6 +257,10 @@ export default {
     },
     history() {
       return this.result.history || [];
+    },
+    dnsHost() {
+      const host = this.result.dns_host;
+      return host ? { owners: [], ...host } : null;
     },
   },
   methods: {
@@ -424,5 +472,10 @@ export default {
 }
 .value-bad {
   color: #da1e28;
+}
+.helper {
+  color: $text-02;
+  font-size: 0.875rem;
+  margin-bottom: $spacing-03;
 }
 </style>

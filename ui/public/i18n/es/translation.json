@@ -53,5 +53,12 @@
     },
     "task": {
         "cannot_create_task": "No se puede crear la tarea {action}"
+    },
+    "detail": {
+        "dns_host": "DNS host",
+        "dns_host_unmanaged": "The zone of this domain is not managed by {module}: fix the records at the DNS host.",
+        "dns_host_zone": "The zone {zone} is managed by {module}. Records a mail module writes through it can be fixed on that module's Mail domains page.",
+        "dns_host_written_by": "Written by",
+        "dns_host_no_rule": "Give this module a read rule in dnshelper (Access page) to see which modules wrote the records."
     }
 }

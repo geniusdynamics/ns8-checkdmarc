@@ -49,7 +49,7 @@ buildah add "${container}" ui/dist /ui
 # Authorizations: Traefik routes; the reader role of the modules whose
 # domains can be monitored (sync_sources)
 buildah config --entrypoint=/ \
-    --label="org.nethserver.authorizations=traefik@node:routeadm kumomta@any:reader parsedmarc@any:reader mail@any:reader" \
+    --label="org.nethserver.authorizations=traefik@node:routeadm kumomta@any:reader parsedmarc@any:reader mail@any:reader mailcow@any:reader carbonio@any:reader postal@any:reader dnshelper@cluster:dnsreader" \
     --label="org.nethserver.tcp-ports-demand=2" \
     --label="org.nethserver.rootfull=0" \
     --label="org.nethserver.min-core=3.20.1" \

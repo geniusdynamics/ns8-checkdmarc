@@ -30,6 +30,44 @@
         },
         "history": {
             "type": "array"
+        },
+        "dns_host": {
+            "type": "object",
+            "description": "ns8-dnshelper: whether it manages the zone of the domain, and which modules wrote its records (only those an access rule lets this module read)",
+            "properties": {
+                "dnshelper": {
+                    "type": "string"
+                },
+                "managed": {
+                    "type": "boolean"
+                },
+                "zone": {
+                    "type": "string"
+                },
+                "allowed": {
+                    "type": "boolean"
+                },
+                "owners": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            },
+                            "callers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
