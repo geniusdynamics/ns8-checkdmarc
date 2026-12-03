@@ -505,17 +505,17 @@ function emptyConfig() {
     web_allowlist: "",
     api_enabled: true,
     api_allowlist: "",
-    public_checks: false,
-    public_rate: 10,
+    public_checks: true,
+    public_rate: 30,
     smtp_tls_checks: false,
     nameservers: "",
     dns_timeout: 2,
     bimi_selector: "default",
     cache_max_age: 1800,
-    check_interval_hours: 24,
+    check_interval_hours: 6,
     retention_days: 90,
     sync_sources: [],
-    metrics_enabled: false,
+    metrics_enabled: true,
   };
 }
 
