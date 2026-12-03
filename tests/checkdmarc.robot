@@ -127,14 +127,13 @@ Check if the metrics are exported
 
 Check if the web frontend can be disabled and the API restricted
     Run action    configure-module    {"web_enabled":false,"api_allowlist":["192.0.2.0/24"]}
-    ${code} =    Wait Until Keyword Succeeds    1 min    5 sec    Web route is gone
-    ${code} =    HTTP code    /api/v1/health
-    Should Be Equal    ${code}    403
+    Wait Until Keyword Succeeds    1 min    5 sec    HTTP code is    /    404
+    Wait Until Keyword Succeeds    1 min    5 sec    HTTP code is    /api/v1/health    403
     ${output} =    Execute Command    runagent -m ${module_id} systemctl --user is-active checkdmarc-web.service
     Should Not Be Equal    ${output}    active
     Run action    configure-module    {"web_enabled":true,"api_allowlist":[]}
-    ${code} =    Wait Until Keyword Succeeds    2 min    10 sec    HTTP code    /api/v1/health
-    Should Be Equal    ${code}    200
+    Wait Until Keyword Succeeds    2 min    10 sec    HTTP code is    /api/v1/health    200
+    Wait Until Keyword Succeeds    2 min    10 sec    HTTP code is    /    200
 
 Check if the domain sources are listed
     ${result} =    Run action    list-sync-sources
@@ -167,7 +166,7 @@ Containers are active
     ${output} =    Execute Command    runagent -m ${module_id} systemctl --user is-active checkdmarc.service checkdmarc-api.service checkdmarc-web.service
     Should Be Equal    ${output}    active\nactive\nactive
 
-Web route is gone
-    ${code} =    HTTP code    /
-    Should Be Equal    ${code}    404
-    RETURN    ${code}
+HTTP code is
+    [Arguments]    ${path}    ${expected}
+    ${code} =    HTTP code    ${path}
+    Should Be Equal    ${code}    ${expected}

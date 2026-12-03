@@ -21,7 +21,7 @@ TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/checkdmarc-web.pid %t/checkdmarc-web.ctr-id
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/checkdmarc-web.pid \
     --cidfile %t/checkdmarc-web.ctr-id --cgroups=no-conmon \
-    --pod-id-file %t/checkdmarc.pod-id --replace -d --name checkdmarc-web \
+    --pod-id-file %t/checkdmarc.pod-id --replace -d --init --name checkdmarc-web \
     --env-file=%S/state/app.env \
     --env-file=%S/state/secrets/app-secrets.env \
     --workdir /opt/frontend \

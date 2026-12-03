@@ -30,6 +30,8 @@ import hmac
 import json
 import logging
 import os
+import signal
+import sys
 import threading
 import time
 
@@ -397,5 +399,7 @@ def main():
     scheduler = Scheduler(config, checker)
     scheduler.start()
     app = create_app(config, checker, scheduler)
+    # As PID 1 of its container the process gets no default SIGTERM action
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     from waitress import serve
     serve(app, host="0.0.0.0", port=int(os.environ.get("PORT") or 8080), threads=8, ident="checkdmarc")

@@ -341,13 +341,15 @@ def routes(settings):
             "lets_encrypt": bool(settings["lets_encrypt"]), "strip_prefix": False}
     if settings["web_enabled"] and p["web"]:
         route = dict(base, instance=module_id, url=f"http://127.0.0.1:{p['web']}")
-        if settings["web_allowlist"]:
-            route["ip_allowlist"] = settings["web_allowlist"]
+        # Always sent: set-route merges with the stored route, so an
+        # omitted list would keep the previous allowlist
+        route["ip_allowlist"] = list(settings["web_allowlist"] or [])
         result[module_id] = route
     if settings["api_enabled"] and p["api"]:
         route = dict(base, instance=f"{module_id}-api", url=f"http://127.0.0.1:{p['api']}", path="/api")
-        if settings["api_allowlist"]:
-            route["ip_allowlist"] = settings["api_allowlist"]
+        # Always sent: set-route merges with the stored route, so an
+        # omitted list would keep the previous allowlist
+        route["ip_allowlist"] = list(settings["api_allowlist"] or [])
         result[f"{module_id}-api"] = route
     return result
 

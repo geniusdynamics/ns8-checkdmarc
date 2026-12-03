@@ -21,7 +21,7 @@ ExecStartPre=/bin/mkdir -p data
 ExecStartPre=/bin/rm -f %t/checkdmarc-api.pid %t/checkdmarc-api.ctr-id
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/checkdmarc-api.pid \
     --cidfile %t/checkdmarc-api.ctr-id --cgroups=no-conmon \
-    --pod-id-file %t/checkdmarc.pod-id --replace -d --name checkdmarc-api \
+    --pod-id-file %t/checkdmarc.pod-id --replace -d --init --name checkdmarc-api \
     --env-file=%S/state/app.env \
     --env-file=%S/state/secrets/app-secrets.env \
     --env PORT=8080 \

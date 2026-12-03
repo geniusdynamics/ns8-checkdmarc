@@ -70,7 +70,7 @@ class RenderTest(StateDir):
         settings.update({"host": "check.example.org", "api_allowlist": ["10.0.0.0/8"]})
         routes = cd.routes(settings)
         self.assertEqual(routes["checkdmarc1"]["url"], "http://127.0.0.1:20011")
-        self.assertNotIn("ip_allowlist", routes["checkdmarc1"])
+        self.assertEqual(routes["checkdmarc1"]["ip_allowlist"], [])
         self.assertEqual(routes["checkdmarc1-api"]["path"], "/api")
         self.assertEqual(routes["checkdmarc1-api"]["url"], "http://127.0.0.1:20010")
         self.assertEqual(routes["checkdmarc1-api"]["ip_allowlist"], ["10.0.0.0/8"])
